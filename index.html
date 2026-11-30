@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>البرنامج العلمي</title>
+<style>
+  :root {
+    --bg: #0b101b; --surface: rgba(22, 29, 44, 0.8); --surface-solid: #161d2c;
+    --card: rgba(30, 40, 58, 0.75); --border: rgba(255, 255, 255, 0.1);
+    --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --accent-2: #818cf8;
+    --ok: #22c55e; --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  }
+  body.light {
+    --bg: #f1f5f9; --surface: rgba(255, 255, 255, 0.85); --surface-solid: #ffffff;
+    --card: rgba(248, 250, 252, 0.9); --border: rgba(15, 23, 42, 0.1);
+    --text: #0f172a; --muted: #64748b; --accent: #0284c7; --accent-2: #4f46e5;
+    --ok: #16a34a; --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", Arial, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    line-height: 1.6; transition: background 0.3s, color 0.3s;
+    background-image: radial-gradient(circle at 85% 0%, rgba(56, 189, 248, 0.12), transparent 45%);
+  }
+  .glass {
+    background: var(--surface); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow);
+  }
+  .container { max-width: 1280px; margin: 0 auto; padding: 20px; }
+  header { margin-bottom: 20px; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.6rem; font-weight: 800; }
+  .desc { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+  .theme-btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 14px; border-radius: 12px; cursor: pointer; font-family: inherit; font-weight: 600;
+  }
+  .progress-box { margin-top: 16px; padding: 16px; }
+  .progress-info { display: flex; justify-content: space-between; margin-bottom: 8px; font-weight: 700; }
+  .progress-info b { color: var(--accent); font-size: 1.15rem; }
+  .bar { height: 12px; background: rgba(128, 128, 128, 0.2); border-radius: 99px; overflow: hidden; }
+  .bar span {
+    display: block; height: 100%; width: 0%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent-2), var(--accent)); transition: width 0.4s ease;
+  }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+  /* قسم المشغل والملاحظات */
+  .player-section { overflow: hidden; }
+  .video-box { position: relative; aspect-ratio: 16/9; background: #000; }
+  .video-box #player { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .err-msg {
+    display: none; padding: 12px 16px; background: rgba(239, 68, 68, 0.15);
+    border-bottom: 1px solid #ef4444; color: #fca5a5; font-size: 0.9rem;
+  }
+  body.light .err-msg { color: #b91c1c; }
+  .err-msg a { color: inherit; font-weight: bold; }
+  .lesson-details { padding: 18px; }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 8px; font-size: 0.8rem;
+    background: rgba(56, 189, 248, 0.15); color: var(--accent); font-weight: 700; margin-bottom: 6px;
+  }
+  .lesson-details h2 { font-size: 1.25rem; margin-bottom: 14px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn {
+    font-family: inherit; font-size: 0.92rem; padding: 9px 16px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    cursor: pointer; font-weight: 600; transition: 0.2s;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: #fff; border: none; }
+  .btn-done { background: rgba(34, 197, 94, 0.18); border-color: var(--ok); color: var(--ok); }
+
+  /* قسم ملاحظاتي */
+  .notes-box { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .notes-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .notes-head h3 { font-size: 1rem; }
+  .notes-status { font-size: 0.8rem; color: var(--ok); opacity: 0; transition: opacity 0.3s; }
+  textarea {
+    width: 100%; min-height: 100px; padding: 12px; border-radius: 12px; font-family: inherit;
+    font-size: 0.95rem; background: var(--card); color: var(--text); border: 1px solid var(--border);
+    resize: vertical; outline: none;
+  }
+  textarea:focus { border-color: var(--accent); }
+
+  /* قسم الكتب والبحث */
+  .sidebar { padding: 16px; }
+  .search-input {
+    width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-family: inherit; font-size: 0.95rem;
+    margin-bottom: 14px; outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .books-list { display: flex; flex-direction: column; gap: 10px; max-height: 650px; overflow-y: auto; }
+  .book-item { border: 1px solid var(--border); border-radius: 12px; background: var(--card); overflow: hidden; }
+  .book-header {
+    padding: 12px 14px; cursor: pointer; display: flex; justify-content: space-between;
+    align-items: center; font-weight: 700; font-size: 0.98rem; user-select: none;
+  }
+  .book-header:hover { background: rgba(128, 128, 128, 0.08); }
+  .book-stat { font-size: 0.8rem; color: var(--muted); background: var(--surface-solid); padding: 2px 8px; border-radius: 8px; }
+  .book-stat.all-done { color: var(--ok); }
+  .book-videos { display: none; border-top: 1px solid var(--border); }
+  .book-item.open .book-videos { display: block; }
+  .vid-row {
+    padding: 10px 14px; display: flex; align-items: center; gap: 10px; cursor: pointer;
+    border-bottom: 1px solid var(--border); font-size: 0.9rem; transition: 0.15s;
+  }
+  .vid-row:last-child { border-bottom: none; }
+  .vid-row:hover { background: rgba(56, 189, 248, 0.08); }
+  .vid-row.active { background: rgba(56, 189, 248, 0.16); border-right: 4px solid var(--accent); font-weight: 700; }
+  .check-circle {
+    width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted);
+    display: grid; place-items: center; font-size: 0.75rem; flex-shrink: 0;
+  }
+  .vid-row.completed .check-circle { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .vid-meta { flex: 1; }
+  .vid-sub { display: block; font-size: 0.78rem; color: var(--muted); font-weight: normal; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="top-bar">
+      <div>
+        <h1 id="progTitle"></h1>
+        <p class="desc" id="progDesc"></p>
+      </div>
+      <button class="theme-btn" id="themeToggle">☀️ الوضع الفاتح</button>
+    </div>
+
+    <div class="glass progress-box">
+      <div class="progress-info">
+        <span>الإنجاز الكلي في البرنامج: <b id="totalPct">0%</b></span>
+        <span id="totalCount" style="color:var(--muted); font-size:0.9rem"></span>
+      </div>
+      <div class="bar"><span id="totalBar"></span></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="glass player-section">
+      <div class="video-box"><div id="player"></div></div>
+      <div class="err-msg" id="errBox"></div>
+      <div class="lesson-details">
+        <span class="badge" id="curBookName"></span>
+        <h2 id="curLessonTitle"></h2>
+        <div class="actions">
+          <button class="btn btn-primary" id="btnDone">✔ تحديد كمكتمل</button>
+          <button class="btn" id="btnPrev">→ السابق</button>
+          <button class="btn" id="btnNext">التالي ←</button>
+        </div>
+
+        <div class="notes-box">
+          <div class="notes-head">
+            <h3>📝 ملاحظاتي على هذا الدرس</h3>
+            <div>
+              <span class="notes-status" id="saveStatus">تم الحفظ تلقائياً ✔</span>
+              <button class="btn" id="btnCopyNote" style="padding:4px 10px; font-size:0.8rem; margin-right:8px;">نسخ الملاحظة</button>
+            </div>
+          </div>
+          <textarea id="noteInput" placeholder="اكتب فوائدك وملخصك هنا... تُحفظ تلقائياً في جهازك"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <aside class="glass sidebar">
+      <input type="text" class="search-input" id="searchBox" placeholder="🔍 ابحث في أسماء الكتب أو الدروس...">
+      <div class="books-list" id="booksContainer"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+
+/* =====================================================================
+   ★★★ منطقة التعديل السهلة (عدّل النصوص بين علامتي التنصيص "" فقط) ★★★
+   - لا تحذف علامات التنصيص "" ولا الفواصل ,
+   - لا داعي للقلق بشأن المسافات أو الأسطر الفارغة
+   ===================================================================== */
+
+const PROGRAM_INFO = {
+  title: "برنامج هداية المتعلم - المستوى الأول",
+  description: "شرح ومتون البرنامج مقسمة إلى 8 كتب مع حفظ التقدم والملاحظات"
+};
+
+const BOOKS = [
+  {
+    bookName: "اللوامع من الكلم الجوامع",
+    matnUrl:  "https://youtube.com",
+    sharhUrl: "https://youtu.be/FNmQRJoq29k"
+  },
+  {
+    bookName: "معاني الفاتحة وقصار المفصل",
+    matnUrl:  "https://youtube.com",
+    sharhUrl: "https://youtube.com/playlist?list=PLMESC_UFcDHIBO6yY6Ow1J22ifNYjK2Fq"
+  },
+  {
+    bookName: "الآداب العشرة",
+    matnUrl:  "https://youtube.com",
+    sharhUrl: "https://youtu.be/nrZxbjxZaHs?si=UjYJ8qwUAimYt_t0"
+  },
+  {
+    bookName: "هدى السلام في أصول الإسلام",
+    matnUrl:  "https://youtube.com",
+    sharhUrl: "https://youtube.com/playlist?list=PLMESC_UFcDHKEiOQUPKZnCh-EKwVybY-e&si=SBZvpjx2Fu8t_qJc"
+  },
+  {
+    bookName: "المفتاح في الفقه",
+    matnUrl:  "https://youtube.com",
+    sharhUrl: "https://youtube.com/playlist?list=PLMESC_UFcDHKBwwcmW78V89z4wK1VYO2t&si=MvTRRSPPSD4TqcoO"
+  },
+  {
+    bookName: "الخلاصة الحسناء في أذكار الصباح والمساء",
+    matnUrl:  "https://youtube.com",
+    sharhUrl: "https://youtu.be/dGaPiA0tOUE"
+  },
+  {
+    bookName: "الباقيات الصالحات من أذكار بعد الصلوات",
+    matnUrl:  "https://youtube.com",
+    sharhUrl: "https://youtube.com/playlist?list=PLMESC_UFcDHLo1J4Ry7kjQKgFrJhhbV1Y&si=AVCnTyoWJQNt-Ogw"
+  },
+  {
+    bookName: "بصيرة الداعي إلى خير المساعي",
+    matnUrl:  "https://youtube.com",
+    sharhUrl: "https://youtube.com/playlist?list=PLMESC_UFcDHI1VwzC3id0c0FweInr8zLz&si=bx_RzUTBIVwccaO3"
+  }
+];
+
+/* =====================================================================
+   ★★★ انتهى التعديل — لا تلمس أي شيء أسفل هذا السطر ★★★
+   ===================================================================== */
+
+const STORAGE_KEY = "scientific_program_8books_v1";
+const AUTO_COMPLETE = 0.95;
+
+function parseYtUrl(url) {
+  if (!url) return { type: "video", id: "" };
+  const u = url.trim();
+  const listMatch = u.match(/[?&]list=([\w-]+)/);
+  if (listMatch && (u.includes("/playlist") || !u.includes("v="))) {
+    return { type: "playlist", id: listMatch[1] };
+  }
+  if (/^[\w-]{11}$/.test(u)) return { type: "video", id: u };
+  const vidMatch = u.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);
+  return { type: "video", id: vidMatch ? vidMatch[1] : "" };
+}
+
+const ALL_LESSONS = [];
+BOOKS.forEach((b, bIdx) => {
+  const mParsed = parseYtUrl(b.matnUrl);
+  const sParsed = parseYtUrl(b.sharhUrl);
+  ALL_LESSONS.push({
+    key: `b${bIdx}_matn`, bookIdx: bIdx, bookName: b.bookName,
+    title: "قراءة المتن", url: b.matnUrl, ytType: mParsed.type, ytId: mParsed.id
+  });
+  ALL_LESSONS.push({
+    key: `b${bIdx}_sharh`, bookIdx: bIdx, bookName: b.bookName,
+    title: "شرح المتن", url: b.sharhUrl, ytType: sParsed.type, ytId: sParsed.id
+  });
+});
+
+let state = { completed: {}, positions: {}, notes: {}, lastIdx: 0, theme: "dark" };
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) state = Object.assign(state, JSON.parse(saved));
+} catch (e) {}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+const $ = id => document.getElementById(id);
+$("progTitle").textContent = PROGRAM_INFO.title;
+$("progDesc").textContent = PROGRAM_INFO.description;
+document.title = PROGRAM_INFO.title;
+
+function applyTheme() {
+  document.body.classList.toggle("light", state.theme === "light");
+  $("themeToggle").textContent = state.theme === "light" ? "🌙 الوضع الليلي" : "☀️ الوضع الفاتح";
+}
+applyTheme();
+$("themeToggle").onclick = () => {
+  state.theme = state.theme === "light" ? "dark" : "light";
+  applyTheme(); saveState();
+};
+
+let currentIdx = Math.min(state.lastIdx || 0, ALL_LESSONS.length - 1);
+let player = null;
+let trackTimer = null;
+
+function fmtTime(sec) {
+  sec = Math.floor(sec || 0);
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function updateOverallProgress() {
+  const total = ALL_LESSONS.length;
+  const done = ALL_LESSONS.filter(l => state.completed[l.key]).length;
+  const pct = Math.round((done / total) * 100);
+  $("totalPct").textContent = pct + "%";
+  $("totalCount").textContent = `أتممت ${done} من ${total} درس`;
+  $("totalBar").style.width = pct + "%";
+}
+
+function renderBooks(filter = "") {
+  const container = $("booksContainer");
+  container.innerHTML = "";
+  const q = filter.trim().toLowerCase();
+
+  BOOKS.forEach((b, bIdx) => {
+    const l1 = ALL_LESSONS[bIdx * 2];
+    const l2 = ALL_LESSONS[bIdx * 2 + 1];
+    const matchBook = b.bookName.toLowerCase().includes(q) || l1.title.toLowerCase().includes(q) || l2.title.toLowerCase().includes(q);
+    if (q && !matchBook) return;
+
+    const doneCount = (state.completed[l1.key] ? 1 : 0) + (state.completed[l2.key] ? 1 : 0);
+    const isCurrentBook = ALL_LESSONS[currentIdx].bookIdx === bIdx;
+
+    const card = document.createElement("div");
+    card.className = "book-item" + (isCurrentBook || q ? " open" : "");
+
+    const header = document.createElement("div");
+    header.className = "book-header";
+    header.innerHTML = `<span>${b.bookName}</span><span class="book-stat ${doneCount === 2 ? "all-done" : ""}">${doneCount}/2</span>`;
+    header.onclick = () => card.classList.toggle("open");
+
+    const vidsDiv = document.createElement("div");
+    vidsDiv.className = "book-videos";
+
+    [l1, l2].forEach((lesson, offset) => {
+      const globalIdx = bIdx * 2 + offset;
+      const isDone = !!state.completed[lesson.key];
+      const pos = state.positions[lesson.key] || 0;
+      const row = document.createElement("div");
+      row.className = "vid-row" + (globalIdx === currentIdx ? " active" : "") + (isDone ? " completed" : "");
+      let subText = isDone ? "مكتمل ✔" : (lesson.ytType === "playlist" ? "قائمة تشغيل كاملة 📑" : (pos > 5 ? `توقفت عند ${fmtTime(pos)}` : "لم يبدأ بعد"));
+      row.innerHTML = `
+        <div class="check-circle">${isDone ? "✔" : (offset + 1)}</div>
+        <div class="vid-meta">${lesson.title}<span class="vid-sub">${subText}</span></div>
+      `;
+      row.onclick = () => selectLesson(globalIdx, true);
+      vidsDiv.appendChild(row);
+    });
+
+    card.appendChild(header);
+    card.appendChild(vidsDiv);
+    container.appendChild(card);
+  });
+  updateOverallProgress();
+}
+
+function updateControls() {
+  const lesson = ALL_LESSONS[currentIdx];
+  const isDone = !!state.completed[lesson.key];
+  const btn = $("btnDone");
+  btn.textContent = isDone ? "✔ مكتمل (اضغط للإلغاء)" : "✔ تحديد كمكتمل";
+  btn.className = "btn " + (isDone ? "btn-done" : "btn-primary");
+  $("btnPrev").disabled = currentIdx === 0;
+  $("btnNext").disabled = currentIdx === ALL_LESSONS.length - 1;
+}
+
+function loadIntoPlayer(lesson, autoplay) {
+  if (!lesson.ytId) {
+    showError("الرابط غير صحيح، تأكد من وضع رابط يوتيوب أو قائمة تشغيل سليمة.", lesson.url);
+    return;
+  }
+  if (lesson.ytType === "playlist") {
+    const cfg = { listType: "playlist", list: lesson.ytId };
+    if (autoplay) player.loadPlaylist(cfg);
+    else player.cuePlaylist(cfg);
+  } else {
+    const startSec = state.completed[lesson.key] ? 0 : (state.positions[lesson.key] || 0);
+    if (autoplay) player.loadVideoById({ videoId: lesson.ytId, startSeconds: startSec });
+    else player.cueVideoById({ videoId: lesson.ytId, startSeconds: startSec });
+  }
+}
+
+function selectLesson(idx, autoplay = false) {
+  if (idx < 0 || idx >= ALL_LESSONS.length) return;
+  currentIdx = idx;
+  state.lastIdx = idx;
+  saveState();
+
+  const lesson = ALL_LESSONS[currentIdx];
+  $("curBookName").textContent = lesson.bookName;
+  $("curLessonTitle").textContent = lesson.title;
+  $("noteInput").value = state.notes[lesson.key] || "";
+  $("errBox").style.display = "none";
+
+  updateControls();
+  renderBooks($("searchBox").value);
+
+  if (player && player.loadVideoById) {
+    loadIntoPlayer(lesson, autoplay);
+  }
+}
+
+function showError(msg, url) {
+  const box = $("errBox");
+  box.style.display = "block";
+  box.innerHTML = `${msg} <a href="${url}" target="_blank">افتح الرابط في يوتيوب ↗</a>`;
+}
+
+$("btnDone").onclick = () => {
+  const key = ALL_LESSONS[currentIdx].key;
+  if (state.completed[key]) delete state.completed[key];
+  else state.completed[key] = true;
+  saveState(); updateControls(); renderBooks($("searchBox").value);
+};
+$("btnPrev").onclick = () => selectLesson(currentIdx - 1, true);
+$("btnNext").onclick = () => selectLesson(currentIdx + 1, true);
+$("searchBox").oninput = (e) => renderBooks(e.target.value);
+
+let noteTimeout;
+$("noteInput").oninput = (e) => {
+  const key = ALL_LESSONS[currentIdx].key;
+  state.notes[key] = e.target.value;
+  saveState();
+  $("saveStatus").style.opacity = "1";
+  clearTimeout(noteTimeout);
+  noteTimeout = setTimeout(() => { $("saveStatus").style.opacity = "0"; }, 1500);
+};
+
+$("btnCopyNote").onclick = () => {
+  navigator.clipboard.writeText($("noteInput").value);
+  $("btnCopyNote").textContent = "تم النسخ ✔";
+  setTimeout(() => { $("btnCopyNote").textContent = "نسخ الملاحظة"; }, 1500);
+};
+
+function onYouTubeIframeAPIReady() {
+  const lesson = ALL_LESSONS[currentIdx];
+  $("curBookName").textContent = lesson.bookName;
+  $("curLessonTitle").textContent = lesson.title;
+  $("noteInput").value = state.notes[lesson.key] || "";
+  updateControls();
+  renderBooks();
+
+  const isList = lesson.ytType === "playlist";
+  const startSec = (!isList && !state.completed[lesson.key]) ? (state.positions[lesson.key] || 0) : 0;
+
+  player = new YT.Player("player", {
+    videoId: isList ? "" : lesson.ytId,
+    playerVars: isList
+      ? { rel: 0, modestbranding: 1, listType: "playlist", list: lesson.ytId }
+      : { rel: 0, modestbranding: 1, start: Math.floor(startSec) },
+    events: {
+      onStateChange: (e) => {
+        clearInterval(trackTimer);
+        if (e.data === YT.PlayerState.PLAYING) {
+          trackTimer = setInterval(() => {
+            const cur = player.getCurrentTime();
+            const dur = player.getDuration();
+            const curLesson = ALL_LESSONS[currentIdx];
+            if (dur > 0 && curLesson.ytType === "video") {
+              state.positions[curLesson.key] = cur;
+              if (cur / dur >= AUTO_COMPLETE && !state.completed[curLesson.key]) {
+                state.completed[curLesson.key] = true;
+                updateControls();
+              }
+              saveState();
+              renderBooks($("searchBox").value);
+            }
+          }, 2000);
+        } else if (e.data === YT.PlayerState.ENDED) {
+          const curLesson = ALL_LESSONS[currentIdx];
+          if (curLesson.ytType === "video") {
+            state.completed[curLesson.key] = true;
+            saveState(); updateControls(); renderBooks($("searchBox").value);
+          }
+        }
+      },
+      onError: () => showError("صاحب الفيديو يمنع التشغيل الخارجي أو هناك خطأ في الرابط.", ALL_LESSONS[currentIdx].url)
+    }
+  });
+}
+
+const ytScript = document.createElement("script");
+ytScript.src = "https://youtube.com";
+document.head.appendChild(ytScript);
+</script>
+</body>
+</html>
